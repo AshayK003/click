@@ -126,10 +126,18 @@ class HelpFormatter:
     :param indent_increment: the additional increment for each level.
     :param width: the width for the text.  This defaults to the terminal
                   width clamped to a maximum of 78.
+    :param max_help_column_width: the maximum width of the first column in
+                  definition lists (options and commands) before help text
+                  moves to its own line. Defaults to 30, the historical
+                  ``write_dl`` column maximum.
+
+    .. versionadded:: 9.0
+        The ``max_help_column_width`` parameter.
     """
 
     indent_increment: int
     width: int
+    max_help_column_width: int
     current_indent: int
     buffer: list[str]
 
@@ -138,8 +146,12 @@ class HelpFormatter:
         indent_increment: int = 2,
         width: int | None = None,
         max_width: int | None = None,
+        max_help_column_width: int | None = None,
     ) -> None:
         self.indent_increment = indent_increment
+        self.max_help_column_width = (
+            30 if max_help_column_width is None else max_help_column_width
+        )
         if max_width is None:
             max_width = 80
         if width is None:
@@ -238,17 +250,21 @@ class HelpFormatter:
     def write_dl(
         self,
         rows: cabc.Iterable[tuple[str, str]],
-        col_max: int = 30,
+        col_max: int | None = None,
         col_spacing: int = 2,
     ) -> None:
         """Writes a definition list into the buffer.  This is how options
         and commands are usually formatted.
 
         :param rows: a list of two item tuples for the terms and values.
-        :param col_max: the maximum width of the first column.
+        :param col_max: the maximum width of the first column. If not
+                        given, the formatter's ``max_help_column_width``
+                        is used.
         :param col_spacing: the number of spaces between the first and
                             second column.
         """
+        if col_max is None:
+            col_max = self.max_help_column_width
         rows = list(rows)
         widths = measure_table(rows)
         if len(widths) != 2:

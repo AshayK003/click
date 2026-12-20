@@ -24,6 +24,11 @@ Unreleased
   argument raises a `TypeError` when parsing, since its default could never be
   used. Use an option instead. {pr}`3924`
 
+- Add `max_help_column_width` to `Context` and `HelpFormatter`, allowing the
+  maximum width of the first help column (options and commands) to be
+  configured instead of always using 30 characters. `write_dl` still accepts
+  an explicit `col_max` override. {issue}`3933`
+
 - Drop support for Python 3.10. {pr}`3920` {pr}`3921`
 
 - Remove deprecated classes and functions: {pr}`3929`

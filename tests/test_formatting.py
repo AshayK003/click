@@ -756,3 +756,47 @@ def test_command_write_usage_no_args(runner, command_kwargs, expected_usage_line
     cli = click.Command("cli", **command_kwargs)
     result = runner.invoke(cli, ["--help"])
     assert result.output.splitlines()[0] == expected_usage_line
+
+
+def test_help_formatter_max_help_column_width():
+    """``max_help_column_width`` widens the first column so help text for a
+    long option stays on the option's line instead of wrapping below it.
+    """
+    row = ("--this-is-a-very-long-option TEXT", "example help")
+
+    f = click.HelpFormatter(width=100)
+    f.write_dl([row])
+    # Default column maximum (30): the 34-char term wraps help to the next line.
+    assert f.getvalue().splitlines()[1].strip() == "example help"
+
+    f = click.HelpFormatter(width=100, max_help_column_width=50)
+    f.write_dl([row])
+    assert "example help" in f.getvalue().splitlines()[0]
+
+    # An explicit col_max still overrides the formatter setting.
+    f = click.HelpFormatter(width=100, max_help_column_width=50)
+    f.write_dl([row], col_max=10)
+    assert f.getvalue().splitlines()[1].strip() == "example help"
+
+
+def test_context_max_help_column_width(runner):
+    """``Context`` accepts and inherits ``max_help_column_width`` (#3933)."""
+
+    @click.command(context_settings={"max_help_column_width": 50})
+    @click.option("--this-is-a-very-long-option", required=True, help="example help")
+    def cli(this_is_a_very_long_option):
+        pass
+
+    result = runner.invoke(cli, ["--help"], terminal_width=100)
+    assert not result.exception
+    assert any(
+        "--this-is-a-very-long-option TEXT" in line and "example help" in line
+        for line in result.output.splitlines()
+    )
+
+    # Inherited through a parent context, like terminal_width.
+    parent = click.Context(cli, max_help_column_width=44)
+    child = click.Context(cli, parent=parent)
+    assert child.max_help_column_width == 44
+    formatter = child.make_formatter()
+    assert formatter.max_help_column_width == 44

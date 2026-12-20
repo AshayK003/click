@@ -65,6 +65,24 @@ def test_context_formatter_class():
     assert "\x1b[33mOptions\x1b[0m:" in context.get_help()
 
 
+def test_context_formatter_class_old_signature():
+    """A custom formatter whose ``__init__`` does not accept
+    ``max_help_column_width`` still works when the setting is not used.
+    """
+
+    class OldFormatter(click.HelpFormatter):
+        def __init__(self, indent_increment=2, width=None, max_width=None):
+            super().__init__(
+                indent_increment=indent_increment, width=width, max_width=max_width
+            )
+
+    class CustomContext(click.Context):
+        formatter_class = OldFormatter
+
+    context = CustomContext(click.Command("test", params=[click.Option(["--value"])]))
+    assert "--value" in context.get_help()
+
+
 def test_group_command_class(runner):
     """A group with a custom ``command_class`` should create subcommands
     of that type by default.
